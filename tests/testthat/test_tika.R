@@ -34,36 +34,32 @@ test_that("gets valid path", {
   expect_true(file.exists(path))
 })
 
-test_that("check_md5_sum only works with character strings ", {
+test_that("explicit checks accept the checksum of the selected JAR", {
   skip_on_cran()
   install_if_needed()
-  
+  digest <- digest::digest(file = tika_jar(), algo = "sha512")
+  expect_true(tika_check(toupper(digest)))
+  expect_identical(tika_check(), digest == .tika_sha512)
   expect_error(tika_check(777))
-})
-
-test_that("check_md5_sum fails with wrong checksum", {
-  skip_on_cran()
-  install_if_needed()
-  
-  install_if_needed()
   expect_false(tika_check("not a checksum"))
 })
 
-
-# test_that("md5_sum is correct for this version", {
-#   skip_on_cran()
-#   install_if_needed()
-#   
-#   expect_true(tika_check("e2720c2392c1bd6634cc4a8801f7363a"))
-# })
-
+test_that("a mixed batch respects the file size limit and keeps input order", {
+  skip_on_cran()
+  install_if_needed()
+  limit <- file.size(input[1])
+  expect_gt(file.size(input[2]), limit)
+  text <- tika(input[c(2, 1)], max_file_size = limit)
+  expect_true(is.na(text[1]))
+  expect_gt(nchar(text[2]), 0)
+})
 
 # causes problem with travis, but not locally. May need to skip
 test_that("tika warns with url to nowhere without curl package", {
   skip_on_cran()
   install_if_needed()
   
-  nowhere <- "http://www.predict-r.com/rtika_testing_coverage_file_not_here.txt"
+  nowhere <- "https://rtika.invalid/missing.txt"
   expect_warning(tika(nowhere, lib.loc = ""))
 })
 # causes problem with travis, but not locally. May need to skip
@@ -115,7 +111,7 @@ test_that("tika warns with url to nowhere with curl package", {
   skip_on_cran()
   install_if_needed()
   
-  nowhere <- "http://www.predict-r.com/rtika_testing_coverage_file_not_here.txt"
+  nowhere <- "https://rtika.invalid/missing.txt"
   expect_warning(tika(nowhere))
 })
 
@@ -129,16 +125,28 @@ test_that("tika parses single local pdf", {
   expect_true(nchar(text[1]) > 0)
 })
 
-test_that("tika parses multiple local files", {
+# Line wrapping and spacing vary with Tika's parsers.
+squish_text <- function(x) trimws(gsub("[[:space:]\u00a0]+", " ", x))
+
+test_that("local text preserves each PDF's title or description and body", {
   skip_on_cran()
   install_if_needed()
-  
-  text <- tika(input)
-  expect_equal(length(text), length(input))
-  expect_true(!any(is.na(text)))
-  expect_true(all(nchar(text) > 0))
-})
 
+  text <- tika(input)
+  expect_length(text, length(input))
+  expect_false(anyNA(text))
+  names(text) <- basename(input)
+  text <- squish_text(text)
+  # A JPEG has no required plain text when OCR is unavailable.
+  expect_true(all(nzchar(text[names(text) != "calculator.jpg"])))
+
+  expect_match(text[["jsonlite.pdf"]], "JSON Parser and Generator")
+  expect_match(text[["jsonlite.pdf"]], "a string contains valid JSON")
+  expect_match(text[["curl.pdf"]], "Web Client for R")
+  expect_match(text[["curl.pdf"]], "Parse response header data")
+  expect_match(text[["xml2.pdf"]], "simple, consistent interface")
+  expect_match(text[["xml2.pdf"]], "Extract or modify the text")
+})
 
 test_that("tika parses a single remote pdf", {
   skip_on_cran()
@@ -195,60 +203,82 @@ test_that("tika warns with NA input", {
   expect_equal(text[1], as.character(NA))
 })
 
-
-
-
-
-test_that("tika outputs parsable xml", {
+test_that("XML parses and preserves the Word table's rows and cells", {
   skip_on_cran()
   install_if_needed()
-  
-  # library('xml2')
+
   text <- tika_xml(input)
-  processed_xml <- NA
-  processed_xml <- xml2::read_xml(text[1])
-  expect_true(!is.na(processed_xml))
+  names(text) <- basename(input)
+  docs <- lapply(text[c("jsonlite.pdf", "curl.pdf", "table.docx")], xml2::read_xml)
+  for (doc in docs) expect_s3_class(doc, "xml_document")
 
-  processed_xml <- NA
-  processed_xml <- xml2::read_xml(text[2])
-  expect_true(!is.na(processed_xml))
-
-  processed_xml <- NA
-  processed_xml <- xml2::read_xml(text[3])
-  expect_true(!is.na(processed_xml))
+  # Tika versions differ in namespace, tbody and paragraph wrappers.
+  word <- docs[["table.docx"]]
+  xml2::xml_ns_strip(word)
+  rows <- xml2::xml_find_all(word, "//table//tr")
+  cells <- lapply(rows, function(row) {
+    squish_text(xml2::xml_text(xml2::xml_find_all(row, "./th | ./td")))
+  })
+  expect_equal(cells, list(
+    c("Col_1", "Col_2", "Col_3"),
+    c("a", "1", "z"),
+    c("b", "2", "y")
+  ))
 })
 
-test_that("tika outputs parsable html", {
+test_that("HTML parses and preserves FAQ headings", {
   skip_on_cran()
   install_if_needed()
-  
-  # library('xml2')
+
   text <- tika_html(input)
-  processed_html <- NA
-  processed_html <- xml2::read_html(text[1])
-  expect_true(!is.na(processed_html))
+  names(text) <- basename(input)
+  files <- c("jsonlite.pdf", "curl.pdf", "table.docx", "R-FAQ.html")
+  docs <- lapply(text[files], xml2::read_html)
+  for (doc in docs) expect_s3_class(doc, "xml_document")
 
-  processed_html <- NA
-  processed_html <- xml2::read_html(text[2])
-  expect_true(!is.na(processed_html))
-
-  processed_html <- NA
-  processed_html <- xml2::read_html(text[3])
-  expect_true(!is.na(processed_html))
+  # Match headings rather than repeated text in the table of contents.
+  nodes <- xml2::xml_find_all(docs[["R-FAQ.html"]],
+                              "//h1 | //h2 | //h3 | //h4 | //h5 | //h6")
+  headings <- squish_text(xml2::xml_text(nodes))
+  expect_true("Frequently Asked Questions on R" %in% headings)
+  expect_true(any(grepl("How to report a bug", headings, fixed = TRUE)))
 })
 
-
-test_that("tika outputs parsable json", {
+test_that("recursive JSON preserves JPEG metadata and ZIP members", {
   skip_on_cran()
   install_if_needed()
-  
-  # library('jsonlite')
-  text <- tika_json(input)
-  for (i in seq_along(text)) {
-    processed_json <- data.frame()
-    processed_json <- jsonlite::fromJSON(text[i])
-    expect_true(nrow(processed_json) >= 1)
+
+  records <- lapply(tika_json(input), jsonlite::fromJSON)
+  names(records) <- basename(input)
+  for (doc in records) expect_gte(nrow(doc), 1L)
+
+  # Accept equivalent metadata keys and dimensions with or without units.
+  photo <- records[["calculator.jpg"]]
+  photo_values <- function(keys) {
+    unlist(photo[intersect(keys, names(photo))], use.names = FALSE)
   }
+  expect_match(photo[["Content-Type"]][1], "^image/jpeg")
+  width <- photo_values(c("tiff:ImageWidth", "Image Width"))
+  height <- photo_values(c("tiff:ImageLength", "Image Height"))
+  model <- photo_values(c("tiff:Model", "Exif IFD0:Model"))
+  expect_true(any(grepl("^600([^0-9]|$)", width)))
+  expect_true(any(grepl("^800([^0-9]|$)", height)))
+  expect_true("iPhone 5s" %in% model)
+
+  # Check all files in the archive, allowing extra metadata records and
+  # different path prefixes, directory entries and record order.
+  zip <- records[["tika.apache.org.zip"]]
+  entries <- utils::unzip(input[basename(input) == "tika.apache.org.zip"],
+                          list = TRUE)$Name
+  expected <- basename(entries[!endsWith(entries, "/")])
+  paths <- zip[["resourceName"]]
+  if (is.null(paths)) paths <- zip[["X-TIKA:embedded_resource_path"]]
+  members <- basename(chartr("\\", "/", paths))
+  expect_gte(nrow(zip), length(expected) + 1L)
+  expect_equal(setdiff(expected, members), character())
+  index <- match("index.html", members)
+  expect_match(squish_text(zip[["X-TIKA:content"]][index]),
+               "detects and extracts metadata and text")
 })
 
 test_that("tika_text works", {
@@ -283,23 +313,52 @@ test_that("tika puts files into the specified output_dir", {
 })
 
 
-test_that("tika cleans up", {
+test_that("cleanup only removes temporary files from the current call", {
   skip_on_cran()
   install_if_needed()
+  previous <- tempfile("rtika_file")
+  previous_dir <- tempfile("rtika_dir")
+  writeLines("keep", previous)
+  dir.create(previous_dir)
+  on.exit(unlink(c(previous, previous_dir), recursive = TRUE))
+  artifacts <- function() list.files(tempdir(), pattern = "^rtika_(file|dir)")
+  before <- artifacts()
+  tika(input[1], cleanup = TRUE)
+  expect_equal(artifacts(), before)
+  tika(input[1], output_dir = previous_dir, return = FALSE)
+  expect_equal(artifacts(), before)
+  expect_gt(length(list.files(previous_dir, recursive = TRUE)), 0)
+})
 
-  text <- tika(input[1], cleanup = TRUE)
-  expect_equal(length(file.path(
-    tempdir()
-    , list.files(
-      tempdir()
-      , pattern = "^rtika_file"
-    )
-  )), 0)
-  expect_equal(length(file.path(
-    tempdir()
-    , list.files(
-      tempdir()
-      , pattern = "^rtika_dir"
-    )
-  )), 0)
+test_that("reusing output_dir never returns an earlier revision", {
+  skip_on_cran()
+  install_if_needed()
+  folder <- tempfile("rtika-revisions")
+  dir.create(folder)
+  on.exit(unlink(folder, recursive = TRUE))
+  doc <- file.path(folder, "revision.txt")
+  dest <- file.path(folder, "outputs")
+  dir.create(dest)
+  writeLines("first draft", doc)
+  expect_equal(trimws(tika_text(doc, output_dir = dest)), "first draft")
+  writeLines("revised draft", doc)
+  text <- tika_text(doc, output_dir = dest, jar = tika_jar())
+  expect_equal(trimws(text), "revised draft")
+  writeLines("final draft", doc)
+  expect_null(tika_text(doc, output_dir = dest, return = FALSE))
+
+  paths <- list.files(dest, full.names = TRUE, recursive = TRUE)
+  expect_setequal(basename(paths), c("revision.txt.txt", "revision.txt.1.txt",
+                                     "revision.txt.2.txt"))
+  read_output <- function(name) {
+    trimws(paste(readLines(paths[basename(paths) == name], warn = FALSE),
+                 collapse = " "))
+  }
+  expect_equal(read_output("revision.txt.txt"), "first draft")
+  expect_equal(read_output("revision.txt.1.txt"), "revised draft")
+  expect_equal(read_output("revision.txt.2.txt"), "final draft")
+
+  expect_error(tika_text(doc, output_dir = dest, jar = file.path(folder, "absent.jar")),
+               "Tika exited")
+  expect_equal(list.files(dest, full.names = TRUE, recursive = TRUE), paths)
 })

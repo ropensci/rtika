@@ -9,19 +9,25 @@ tika_fetch(
   download_dir = tempdir(),
   ssl_verifypeer = TRUE,
   retries = 1,
-  quiet = TRUE
+  quiet = TRUE,
+  max_file_size = integer()
 )
 }
 \arguments{
-\item{urls}{Character vector of one or more URLs to be downloaded.}
+\item{urls}{Character vector of HTTP, HTTPS or FTP URLs. HTTPS downloads
+follow only HTTPS redirects.}
 
 \item{download_dir}{Character vector of length one describing the path to the directory to save the results.}
 
-\item{ssl_verifypeer}{Logical, with a default of TRUE. Some server SSL certificates might not be recognized by the host system, and in these rare cases the user can ignore that if they know why.}
+\item{ssl_verifypeer}{Verify the server's TLS certificate. Leave this
+enabled to protect downloads against interception.}
 
-\item{retries}{Integer of the number of times to retry each url after a failure to download.}
+\item{retries}{Maximum number of attempts per URL.}
 
-\item{quiet}{Logical if download warnings should be printed. Defaults to FALSE.}
+\item{quiet}{Suppress download warnings. Defaults to TRUE.}
+
+\item{max_file_size}{Optional maximum file size in bytes. Oversized files
+are discarded. Some versions of libcurl may finish the transfer first.}
 }
 \value{
 Character vector of the same length and order as input with the paths describing the locations of the downloaded files. Errors are returned as NA.

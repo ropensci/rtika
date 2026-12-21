@@ -44,7 +44,25 @@ This plethora of document formats has become a common concern. Tika is a common 
 
 With the increased volume of data in digital archives, and terabyte sized data becoming common, Tika's design goals include keeping complexity at bay, low memory consumption, and fast processing [@mattmann2011tika p. 18].  The `rtika` package is an interface to Apache Tika that leverages Tika's batch processor module to parse many documents fairly efficiently. Therefore, I recommend using batches whenever possible. 
 
-# Extract Plain Text 
+# Updating Tika and working with untrusted documents
+
+Updating rtika leaves the installed Java application in place. If its version
+differs from the tested release, rtika warns at startup and lets you keep
+using it. To switch for one call, use `tika_text(paths, jar = my_jar)`.
+
+`rtika::install_tika()` verifies the SHA-512 before replacing the installed
+JAR. Parsing does not repeat the check. To verify the tested release, run
+`rtika::tika_check()`. For a different version, supply its trusted checksum
+and path to `rtika::tika_check(digest, jar)`.
+
+For example, `tika_text(paths, max_file_size = 10 * 1024^2)` skips inputs
+larger than 10 MiB and returns `NA` in their positions. This limit cannot
+bound the memory or space needed to unpack an archive. For untrusted files,
+isolate the parser from sensitive files and network services, limit its
+resources, and treat extracted content as untrusted. See
+[Apache's security guidance](https://tika.apache.org/security-model.html).
+
+# Extract Plain Text
 
 Video, sound and images are important, and yet much meaningful data remains numeric or textual. Tika can parse many formats and extract alpha-numeric characters, along with a few characters to control the arrangement of text, like line breaks. 
 
@@ -164,7 +182,11 @@ processed_files <- file.path(
                 )
 
 ```
- The location of each file in `output_dir` follows a convention from the Apache Tika batch processor: the full path to each file mirrors the original file's path, only within the `output_dir`. 
+Each result under `output_dir` mirrors the input path. If a result already
+exists, rtika preserves it and numbers the new file, for example
+`report.pdf.1.txt`. Returned text always comes from the current batch.
+Use an empty output directory if you want only the latest results on disk.
+
 ```{r, eval=NOT_CRAN}
 processed_files
 ```

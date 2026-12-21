@@ -37,13 +37,32 @@ install.packages('rtika', repos = 'https://cloud.r-project.org')
 
 library('rtika')
 
-# You need to install the Apache Tika .jar once.
+# Run this to install or update the separate Java application.
 install_tika()
 ```
 
 Read an [introductory
 article](https://docs.ropensci.org/rtika/articles/rtika_introduction.html)
 at <https://docs.ropensci.org/rtika/articles/rtika_introduction.html>.
+
+## Choosing a Tika version
+
+rtika is tested with [Apache Tika 3.4.0](https://tika.apache.org/3.4.0/index.html).
+Updating the R package leaves your installed JAR in place. If the versions
+differ, rtika warns when you load it and continues to use your installation.
+To use a different JAR for one call, pass its path to
+`tika_text(path, jar = "path/to/tika-app.jar")`.
+
+`rtika::install_tika()` verifies the SHA-512 before installing the download.
+To check again, run `rtika::tika_check()`. For another release or a custom
+build, pass its trusted checksum and path to `tika_check(digest, jar)`.
+
+## Security
+
+Keep Java and Tika up to date when processing untrusted documents. Use an
+isolated environment with limited file and network access, memory, disk space
+and runtime. `max_file_size` limits input bytes. Even small archives can
+expand into large files. See [Apache's security guidance](https://tika.apache.org/security-model.html).
 
 ## Key Features
 

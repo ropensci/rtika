@@ -5,12 +5,9 @@
 \title{Install or Update the Apache Tika \code{jar}}
 \usage{
 install_tika(
-  version = "3.2.3",
-  digest = paste0("5908760c8506d6d1f2c37b59b21b513c2451960b471dde0b353d0ac825a3ea6a",
-    "809714e0651de9883f8257444b2a8c56c6982a55fed74b5e5840261aa893b650"),
-  mirrors = c("https://ftp.wayne.edu/apache/tika/",
-    "http://mirrors.ocf.berkeley.edu/apache/tika/", "http://apache.cs.utah.edu/tika/",
-    "http://mirror.cc.columbia.edu/pub/software/apache/tika/"),
+  version = .tika_version,
+  digest = .tika_sha512,
+  mirrors = "https://downloads.apache.org/tika/",
   retries = 2,
   url = character()
 )
@@ -18,19 +15,20 @@ install_tika(
 \arguments{
 \item{version}{The declared Tika version}
 
-\item{digest}{The sha512 checksum. Set to an empty string \code{""} to skip the check.}
+\item{digest}{Required SHA-512 checksum from a trusted source. Defaults to the
+checksum published by Apache for the supported version.}
 
-\item{mirrors}{A vector of Apache mirror sites. One is picked randomly.}
+\item{mirrors}{A vector of HTTPS mirror sites. One is picked randomly.}
 
 \item{retries}{The number of times to try the download.}
 
-\item{url}{Optional url to a particular location of the tika app. Setting this to any character string overrides downloading from random mirrors.}
+\item{url}{Optional HTTPS URL for the JAR. Overrides mirrors and archive fallback.}
 }
 \value{
 Logical if the installation was successful.
 }
 \description{
-This downloads and installs the Tika App \code{jar} (~55 MB) into a user directory,
+This downloads and installs the Tika App \code{jar} (~65 MB) into a user directory,
 and verifies the integrity of the file using a checksum.
 The default settings should work fine.
 }
@@ -39,18 +37,22 @@ The default settings should work fine.
 The default settings of \code{install_tika()} should typically be left as they are.
 
 This function will download the version of the Tika \code{jar} tested to work
-with this package, and can verify file integrity using a checksum.
+with this package, and verify the download before replacing the installed JAR.
+To install another release, supply its version and trusted SHA-512.
+For a custom build, also provide its HTTPS URL. To use an existing
+local JAR without changing the installation, pass its path as
+\code{jar} to \code{tika()}.
 
 It will normally download from a random Apache mirror.
 If the mirror fails,
-it tries the archive at \code{http://archive.apache.org/dist/tika/}.
+it tries the archive at \code{https://archive.apache.org/dist/tika/}.
 You can also enter a value for \code{url} directly to override this.
 
 It will download into a directory determined
 by \code{tools::R_user_dir("rtika", which = "data")},
 specific to the operating system.
 
-If \code{tika()} is stopping with an error compalining about the \code{jar},
+If \code{tika()} is stopping with an error complaining about the \code{jar},
 try running \code{install_tika()} again.
 }
 

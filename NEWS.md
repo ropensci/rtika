@@ -1,3 +1,22 @@
+rtika 3.4.0
+===========
+
+* Run `rtika::install_tika()` to switch to the tested release of
+  [Apache Tika 3.4.0](https://tika.apache.org/3.4.0/index.html), which
+  restricts file access by external tools and enforces limits on nested
+  documents in recursive JSON output. Tika App still requires Java 11 or newer.
+* The installer requires HTTPS and a SHA-512 checksum. It verifies the
+  download before replacing an existing JAR. An empty checksum is now an error.
+* Older and custom JARs remain usable. A version mismatch produces a
+  startup warning. Run `tika_check()` for an explicit integrity check.
+* Reusing `output_dir` now returns the current batch's results and numbers
+  new files when names collide. A failed Java process reports an error.
+* `max_file_size` now applies to downloads and batch inputs. Batch paths
+  containing line breaks are rejected. Cleanup only removes temporary files
+  created by the current call.
+* `tika_fetch()` restricts transfers to HTTP, HTTPS and FTP, prevents HTTPS
+  downgrades and stops retrying after a successful download.
+
 rtika 3.2.3 (2025-10-10)
 ======================== 
 

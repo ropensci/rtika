@@ -10,13 +10,15 @@ tika_jar()
 A string describing the file path to the Tika App \code{.jar} file. If not found, \code{NA}.
 }
 \description{
-Gets the path to the Tika App \code{.jar} installed by \code{tika_install()}.
+Gets the path to the Tika App \code{.jar} installed by \code{install_tika()}.
 }
 \section{Details}{
 
 The \code{tika_jar()} function also checks if the \code{.jar} is actually on the file system.
 
-The file path is used by all of the \code{tika()} functions by default.
+This function returns a path without verifying the file. Before calling
+Java directly, you can verify the file with \code{tika_check()}.
+For a different release, supply its trusted checksum.
 }
 
 \section{Alternative Uses}{
@@ -31,6 +33,7 @@ which has caused erratic, intermittent errors with Tika.
 \examples{
 \donttest{
 jar <- tika_jar()
+stopifnot(tika_check(jar = jar))
 # see help
 sys::exec_wait('java',c('-jar',jar, '--help'))
 # detect language of web page

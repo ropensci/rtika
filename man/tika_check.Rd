@@ -4,10 +4,11 @@
 \alias{tika_check}
 \title{Check Tika against a checksum}
 \usage{
-tika_check(digest, jar = tika_jar(), algo = "sha512")
+tika_check(digest = .tika_sha512, jar = tika_jar(), algo = "sha512")
 }
 \arguments{
-\item{digest}{Character vector of length one with the target checksum.}
+\item{digest}{Target checksum. Defaults to Apache's SHA-512 for the
+supported Tika JAR.}
 
 \item{jar}{Optional alternative path to a Tika \code{jar} file.}
 
@@ -20,4 +21,9 @@ logical if the \code{jar} checksum matches \code{digest}.
 This is used by \code{install_tika()} internally, 
 or can be called directly on a \code{jar} file.
 The latest \code{jar} files and checksums are at https://tika.apache.org/download.html.
+}
+\details{
+Parsing does not repeat this check. For older or custom builds, supply
+the expected checksum for that build. A different release normally
+returns \code{FALSE} when compared with the default checksum.
 }
