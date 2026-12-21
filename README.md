@@ -25,15 +25,19 @@ This is an R interface to the Tika software.
 
 ## Installation
 
-To start, you need R and `Java 11` (or newer, e.g. OpenJDK 17+). Higher
-versions work. To check your version, run the command `java -version`
-from a terminal. Get Java installation tips at
-<https://www.java.com/en/download/> or <https://openjdk.org/install/>.
-Because the `rJava` package is ***not*** required, installation is
-simple. You can cut and paste the following snippet:
+To start, you need R and `Java 11` (or newer, e.g. OpenJDK 17+). To
+check your version, run the command `java -version` from a terminal. Get
+Java installation tips at <https://www.java.com/en/download/> or
+<https://openjdk.org/install/>. Install rtika from [rOpenSci’s
+R-universe](https://ropensci.r-universe.dev/rtika) and its dependencies
+from CRAN. You don’t need `rJava`. For the updated installer, check that
+the R package version is 3.4.0 or newer before running `install_tika()`.
 
 ``` r
-install.packages('rtika', repos = 'https://cloud.r-project.org')
+install.packages('rtika', repos = c(
+  'https://ropensci.r-universe.dev', 'https://cloud.r-project.org'
+))
+packageVersion('rtika')
 
 library('rtika')
 
@@ -47,22 +51,25 @@ at <https://docs.ropensci.org/rtika/articles/rtika_introduction.html>.
 
 ## Choosing a Tika version
 
-rtika is tested with [Apache Tika 3.4.0](https://tika.apache.org/3.4.0/index.html).
-Updating the R package leaves your installed JAR in place. If the versions
-differ, rtika warns when you load it and continues to use your installation.
-To use a different JAR for one call, pass its path to
+rtika is tested with [Apache Tika
+3.4.0](https://tika.apache.org/3.4.0/index.html). Updating the R package
+leaves your installed JAR in place. If the versions differ, rtika warns
+when you load it and continues to use your installation. To use a
+different JAR for one call, pass its path to
 `tika_text(path, jar = "path/to/tika-app.jar")`.
 
-`rtika::install_tika()` verifies the SHA-512 before installing the download.
-To check again, run `rtika::tika_check()`. For another release or a custom
-build, pass its trusted checksum and path to `tika_check(digest, jar)`.
+`rtika::install_tika()` verifies the SHA-512 before installing the
+download. To check again, run `rtika::tika_check()`. For another release
+or a custom build, pass its trusted checksum and path to
+`tika_check(digest, jar)`.
 
 ## Security
 
-Keep Java and Tika up to date when processing untrusted documents. Use an
-isolated environment with limited file and network access, memory, disk space
-and runtime. `max_file_size` limits input bytes. Even small archives can
-expand into large files. See [Apache's security guidance](https://tika.apache.org/security-model.html).
+Keep Java and Tika up to date when processing untrusted documents. Use
+an isolated environment with limited file and network access, memory,
+disk space and runtime. `max_file_size` limits input bytes. Even small
+archives can expand into large files. See [Apache’s security
+guidance](https://tika.apache.org/security-model.html).
 
 ## Key Features
 

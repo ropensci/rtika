@@ -33,10 +33,11 @@ which has caused erratic, intermittent errors with Tika.
 \examples{
 \donttest{
 jar <- tika_jar()
-stopifnot(tika_check(jar = jar))
-# see help
-sys::exec_wait('java',c('-jar',jar, '--help'))
-# detect language of web page
-sys::exec_wait('java',c('-jar',jar, '--language','https://tika.apache.org/'))
+if (tika_check(jar = jar)) {
+  # see help
+  sys::exec_wait('java',c('-jar',jar, '--help'))
+  # detect language of web page
+  sys::exec_wait('java',c('-jar',jar, '--language','https://tika.apache.org/'))
+}
 }
 }

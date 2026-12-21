@@ -7,8 +7,9 @@ knitr::opts_chunk$set(
   comment = "#>"
 )
 if(!requireNamespace('rtika')){
-    install.packages('rtika', 
-        repos = 'https://cloud.r-project.org')
+    install.packages('rtika', repos = c(
+      'https://ropensci.r-universe.dev', 'https://cloud.r-project.org'
+    ))
 }
 
 library('rtika')
@@ -35,10 +36,16 @@ This is an R interface to the Tika software.
 ## Installation
 To start, you need R and `Java 11` (or newer, e.g. OpenJDK 17+). To check your version, run the command `java -version` from a terminal. 
 Get Java installation tips at <https://www.java.com/en/download/> or <https://openjdk.org/install/>. 
-Because the `rJava` package is ***not*** required, installation is simple. You can cut and paste the following snippet:
+Install rtika from [rOpenSci's R-universe](https://ropensci.r-universe.dev/rtika)
+and its dependencies from CRAN. You don't need `rJava`. For the updated
+installer, check that the R package version is 3.4.0 or newer before
+running `install_tika()`.
 
 ```{r, eval=FALSE}
-install.packages('rtika', repos = 'https://cloud.r-project.org')
+install.packages('rtika', repos = c(
+  'https://ropensci.r-universe.dev', 'https://cloud.r-project.org'
+))
+packageVersion('rtika')
 
 library('rtika')
 

@@ -5,11 +5,12 @@
 #' @examples
 #' \donttest{
 #' jar <- tika_jar()
-#' stopifnot(tika_check(jar = jar))
-#' # see help
-#' sys::exec_wait('java',c('-jar',jar, '--help'))
-#' # detect language of web page
-#' sys::exec_wait('java',c('-jar',jar, '--language','https://tika.apache.org/'))
+#' if (tika_check(jar = jar)) {
+#'   # see help
+#'   sys::exec_wait('java',c('-jar',jar, '--help'))
+#'   # detect language of web page
+#'   sys::exec_wait('java',c('-jar',jar, '--language','https://tika.apache.org/'))
+#' }
 #' }
 #' @section Details:
 #' The \code{tika_jar()} function also checks if the \code{.jar} is actually on the file system.
