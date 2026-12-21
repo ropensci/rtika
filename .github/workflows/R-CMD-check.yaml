@@ -75,9 +75,29 @@ jobs:
           options(crayon.enabled = TRUE)
           rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"), error_on = "warning", check_dir = "check")
         shell: Rscript {0}
-        
+
+      - name: Check examples without an installed Tika JAR
+        if: runner.os == 'Linux' && matrix.config.r == 'release'
+        env:
+          NOT_CRAN: "false"
+          R_USER_DATA_DIR: ${{ runner.temp }}/empty-data
+        run: |
+          mkdir -p "$R_USER_DATA_DIR"
+          cd "$RUNNER_TEMP"
+          R CMD check --no-manual --run-donttest "$GITHUB_WORKSPACE"/check/rtika_*.tar.gz
+          test ! -e "$R_USER_DATA_DIR/R/rtika/tika-app.jar"
+
       - name: Test coverage
-        run: covr::codecov()
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        run: |
+          coverage <- covr::package_coverage()
+          print(coverage)
+          if (nzchar(Sys.getenv("CODECOV_TOKEN"))) {
+            covr::codecov(coverage = coverage)
+          } else {
+            message("Coverage calculated locally. No Codecov token available for upload.")
+          }
         shell: Rscript {0}
 
       - name: Upload check results

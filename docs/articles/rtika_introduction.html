@@ -32,7 +32,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">rtika</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">3.2.3</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">3.4.0</span>
       </span>
     </div>
 
@@ -81,7 +81,7 @@
                         <h4 data-toc-skip class="author">Sasha
 Goodman</h4>
             
-            <h4 data-toc-skip class="date">2025-10-12</h4>
+            <h4 data-toc-skip class="date">2026-12-21</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/ropensci/rtika/blob/HEAD/vignettes/rtika_introduction.Rmd" class="external-link"><code>vignettes/rtika_introduction.Rmd</code></a></small>
       <div class="hidden name"><code>rtika_introduction.Rmd</code></div>
@@ -124,6 +124,27 @@ complexity at bay, low memory consumption, and fast processing <span class="cita
 <code>rtika</code> package is an interface to Apache Tika that leverages
 Tika’s batch processor module to parse many documents fairly
 efficiently. Therefore, I recommend using batches whenever possible.</p>
+</div>
+<div class="section level2">
+<h2 id="updating-tika-and-working-with-untrusted-documents">Updating Tika and working with untrusted documents<a class="anchor" aria-label="anchor" href="#updating-tika-and-working-with-untrusted-documents"></a>
+</h2>
+<p>Updating rtika leaves the installed Java application in place. If its
+version differs from the tested release, rtika warns at startup and lets
+you keep using it. To switch for one call, use
+<code>tika_text(paths, jar = my_jar)</code>.</p>
+<p><code><a href="../reference/install_tika.html">rtika::install_tika()</a></code> verifies the SHA-512 before
+replacing the installed JAR. Parsing does not repeat the check. To
+verify the tested release, run <code><a href="../reference/tika_check.html">rtika::tika_check()</a></code>. For a
+different version, supply its trusted checksum and path to
+<code>rtika::tika_check(digest, jar)</code>.</p>
+<p>For example,
+<code>tika_text(paths, max_file_size = 10 * 1024^2)</code> skips inputs
+larger than 10 MiB and returns <code>NA</code> in their positions. This
+limit cannot bound the memory or space needed to unpack an archive. For
+untrusted files, isolate the parser from sensitive files and network
+services, limit its resources, and treat extracted content as untrusted.
+See <a href="https://tika.apache.org/security-model.html" class="external-link">Apache’s
+security guidance</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="extract-plain-text">Extract Plain Text<a class="anchor" aria-label="anchor" href="#extract-plain-text"></a>
@@ -230,8 +251,8 @@ server by finding the matching extension in Tika’s database.</p>
 <span></span>
 <span><span class="co"># it will add the appropriate file extension to the downloads</span></span>
 <span><span class="va">downloaded</span></span>
-<span><span class="co">#&gt; [1] "/private/var/folders/sj/8p00p7fn3k756bm37lmc40z40000gn/T/RtmplEFvYY/rtika_6f901993a196/rtika_file6f902b558bf8.html"</span></span>
-<span><span class="co">#&gt; [2] "/private/var/folders/sj/8p00p7fn3k756bm37lmc40z40000gn/T/RtmplEFvYY/rtika_6f901993a196/rtika_file6f907d585d01.pdf"</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] "/private/tmp/RtmpFGdxOq/rtika_1dad52ea749d/rtika_file1dad1e8e19f2.html"</span></span>
+<span><span class="co">#&gt; [2] "/private/tmp/RtmpFGdxOq/rtika_1dad52ea749d/rtika_file1dad3496e8a.pdf"</span></span></code></pre></div>
 <p>This <code><a href="../reference/tika_fetch.html">tika_fetch()</a></code> function is used internally by the
 <code><a href="../reference/tika.html">tika()</a></code> functions when processing URLs. By using
 <code><a href="../reference/tika_fetch.html">tika_fetch()</a></code> explicitly with a specified directory, you can
@@ -273,19 +294,20 @@ one.</p>
 <span>                <span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span>path <span class="op">=</span> <span class="va">my_directory</span>,</span>
 <span>                recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span>                <span class="op">)</span></span></code></pre></div>
-<p>The location of each file in <code>output_dir</code> follows a
-convention from the Apache Tika batch processor: the full path to each
-file mirrors the original file’s path, only within the
-<code>output_dir</code>.</p>
+<p>Each result under <code>output_dir</code> mirrors the input path. If
+a result already exists, rtika preserves it and numbers the new file,
+for example <code>report.pdf.1.txt</code>. Returned text always comes
+from the current batch. Use an empty output directory if you want only
+the latest results on disk.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">processed_files</span></span>
-<span><span class="co">#&gt; [1] "/private/var/folders/sj/8p00p7fn3k756bm37lmc40z40000gn/T/RtmplEFvYY/rtika_6f9058d0a532/private/var/folders/sj/8p00p7fn3k756bm37lmc40z40000gn/T/Rtmpqclcsk/temp_libpath6ed56e525ffc/rtika/extdata/calculator.jpg.txt"     </span></span>
-<span><span class="co">#&gt; [2] "/private/var/folders/sj/8p00p7fn3k756bm37lmc40z40000gn/T/RtmplEFvYY/rtika_6f9058d0a532/private/var/folders/sj/8p00p7fn3k756bm37lmc40z40000gn/T/Rtmpqclcsk/temp_libpath6ed56e525ffc/rtika/extdata/curl.pdf.txt"           </span></span>
-<span><span class="co">#&gt; [3] "/private/var/folders/sj/8p00p7fn3k756bm37lmc40z40000gn/T/RtmplEFvYY/rtika_6f9058d0a532/private/var/folders/sj/8p00p7fn3k756bm37lmc40z40000gn/T/Rtmpqclcsk/temp_libpath6ed56e525ffc/rtika/extdata/jsonlite.pdf.txt"       </span></span>
-<span><span class="co">#&gt; [4] "/private/var/folders/sj/8p00p7fn3k756bm37lmc40z40000gn/T/RtmplEFvYY/rtika_6f9058d0a532/private/var/folders/sj/8p00p7fn3k756bm37lmc40z40000gn/T/Rtmpqclcsk/temp_libpath6ed56e525ffc/rtika/extdata/R-FAQ.html.txt"         </span></span>
-<span><span class="co">#&gt; [5] "/private/var/folders/sj/8p00p7fn3k756bm37lmc40z40000gn/T/RtmplEFvYY/rtika_6f9058d0a532/private/var/folders/sj/8p00p7fn3k756bm37lmc40z40000gn/T/Rtmpqclcsk/temp_libpath6ed56e525ffc/rtika/extdata/table.docx.txt"         </span></span>
-<span><span class="co">#&gt; [6] "/private/var/folders/sj/8p00p7fn3k756bm37lmc40z40000gn/T/RtmplEFvYY/rtika_6f9058d0a532/private/var/folders/sj/8p00p7fn3k756bm37lmc40z40000gn/T/Rtmpqclcsk/temp_libpath6ed56e525ffc/rtika/extdata/tika.apache.org.zip.txt"</span></span>
-<span><span class="co">#&gt; [7] "/private/var/folders/sj/8p00p7fn3k756bm37lmc40z40000gn/T/RtmplEFvYY/rtika_6f9058d0a532/private/var/folders/sj/8p00p7fn3k756bm37lmc40z40000gn/T/Rtmpqclcsk/temp_libpath6ed56e525ffc/rtika/extdata/xml2.pdf.txt"</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] "/private/tmp/RtmpFGdxOq/rtika_1dad66a5354d/private/tmp/RtmpGSQSxK/temp_libpath1b2e729aa8e4/rtika/extdata/calculator.jpg.txt"     </span></span>
+<span><span class="co">#&gt; [2] "/private/tmp/RtmpFGdxOq/rtika_1dad66a5354d/private/tmp/RtmpGSQSxK/temp_libpath1b2e729aa8e4/rtika/extdata/curl.pdf.txt"           </span></span>
+<span><span class="co">#&gt; [3] "/private/tmp/RtmpFGdxOq/rtika_1dad66a5354d/private/tmp/RtmpGSQSxK/temp_libpath1b2e729aa8e4/rtika/extdata/jsonlite.pdf.txt"       </span></span>
+<span><span class="co">#&gt; [4] "/private/tmp/RtmpFGdxOq/rtika_1dad66a5354d/private/tmp/RtmpGSQSxK/temp_libpath1b2e729aa8e4/rtika/extdata/R-FAQ.html.txt"         </span></span>
+<span><span class="co">#&gt; [5] "/private/tmp/RtmpFGdxOq/rtika_1dad66a5354d/private/tmp/RtmpGSQSxK/temp_libpath1b2e729aa8e4/rtika/extdata/table.docx.txt"         </span></span>
+<span><span class="co">#&gt; [6] "/private/tmp/RtmpFGdxOq/rtika_1dad66a5354d/private/tmp/RtmpGSQSxK/temp_libpath1b2e729aa8e4/rtika/extdata/tika.apache.org.zip.txt"</span></span>
+<span><span class="co">#&gt; [7] "/private/tmp/RtmpFGdxOq/rtika_1dad66a5354d/private/tmp/RtmpGSQSxK/temp_libpath1b2e729aa8e4/rtika/extdata/xml2.pdf.txt"</span></span></code></pre></div>
 <p>Note that <code><a href="../reference/tika_text.html">tika_text()</a></code> produces <code>.txt</code> files,
 <code><a href="../reference/tika_xml.html">tika_xml()</a></code> produces <code>.xml</code> files,
 <code><a href="../reference/tika_html.html">tika_html()</a></code> produces <code>.html</code> files, and both
@@ -391,11 +413,11 @@ single image:</p>
 <span><span class="va">metadata</span> <span class="op">&lt;-</span></span>
 <span>    <span class="va">batch</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span> </span>
 <span>    <span class="fu"><a href="../reference/tika_json.html">tika_json</a></span><span class="op">(</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu">jsonlite</span><span class="fu">::</span><span class="va"><a href="https://jeroen.r-universe.dev/jsonlite/reference/fromJSON.html" class="external-link">fromJSON</a></span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu">jsonlite</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/jsonlite/man/fromJSON.html" class="external-link">fromJSON</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># look at metadata for an image</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">metadata</span><span class="op">[[</span><span class="fl">6</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt; 'data.frame':    1 obs. of  118 variables:</span></span>
+<span><span class="co">#&gt; 'data.frame':    1 obs. of  121 variables:</span></span>
 <span><span class="co">#&gt;  $ Compression Type                    : chr "Baseline"</span></span>
 <span><span class="co">#&gt;  $ X-TIKA:Parsed-By-Full-Set           :List of 1</span></span>
 <span><span class="co">#&gt;   ..$ : chr  "org.apache.tika.parser.CompositeParser" "org.apache.tika.parser.DefaultParser" "org.apache.tika.parser.image.JpegParser"</span></span>
@@ -413,10 +435,12 @@ single image:</p>
 <span><span class="co">#&gt;  $ Exif SubIFD:Components Configuration: chr "YCbCr"</span></span>
 <span><span class="co">#&gt;  $ Exif SubIFD:Metering Mode           : chr "Spot"</span></span>
 <span><span class="co">#&gt;  $ Exif SubIFD:White Balance Mode      : chr "Auto white balance"</span></span>
+<span><span class="co">#&gt;  $ xmp:CreateDate                      : chr "2014-07-01T09:49:22.854"</span></span>
 <span><span class="co">#&gt;  $ tiff:BitsPerSample                  : chr "8"</span></span>
 <span><span class="co">#&gt;  $ Unknown tag (0x0002)                : chr "[558 values]"</span></span>
 <span><span class="co">#&gt;  $ Caption Digest                      : chr "158 218 29 133 38 133 242 158 59 205 21 44 236 23 180 123"</span></span>
 <span><span class="co">#&gt;  $ Exif SubIFD:Sub-Sec Time Original   : chr "854"</span></span>
+<span><span class="co">#&gt;  $ xmp:ModifyDate                      : chr "2014-07-01T09:49:22"</span></span>
 <span><span class="co">#&gt;  $ Unknown tag (0x0009)                : chr "19"</span></span>
 <span><span class="co">#&gt;  $ tiff:Orientation                    : chr "1"</span></span>
 <span><span class="co">#&gt;  $ tiff:Software                       : chr "7.1.1"</span></span>
@@ -429,6 +453,7 @@ single image:</p>
 <span><span class="co">#&gt;  $ Exif SubIFD:Flash                   : chr "Flash did not fire"</span></span>
 <span><span class="co">#&gt;  $ Thumbnail Height Pixels             : chr "0"</span></span>
 <span><span class="co">#&gt;  $ exif:ExposureTime                   : chr "0.03333333333333333"</span></span>
+<span><span class="co">#&gt;  $ photoshop:DateCreated               : chr "2014-07-01T09:49:22.854"</span></span>
 <span><span class="co">#&gt;  $ File Size                           : chr "83654 bytes"</span></span>
 <span><span class="co">#&gt;  $ Exif SubIFD:Exif Version            : chr "2.21"</span></span>
 <span><span class="co">#&gt;  $ Exif SubIFD:Focal Length            : chr "4.1 mm"</span></span>
@@ -438,7 +463,7 @@ single image:</p>
 <span><span class="co">#&gt;  $ Exif SubIFD:Sub-Sec Time Digitized  : chr "854"</span></span>
 <span><span class="co">#&gt;  $ Unknown tag (0x0007)                : chr "1"</span></span>
 <span><span class="co">#&gt;  $ Resolution Units                    : chr "none"</span></span>
-<span><span class="co">#&gt;  $ File Modified Date                  : chr "Sun Oct 12 06:45:41 -07:00 2025"</span></span>
+<span><span class="co">#&gt;  $ File Modified Date                  : chr "Mon Dec 21 09:23:30 -08:00 2026"</span></span>
 <span><span class="co">#&gt;  $ Exif SubIFD:Sensing Method          : chr "One-chip color area sensor"</span></span>
 <span><span class="co">#&gt;  $ Epoch                               : chr "0"</span></span>
 <span><span class="co">#&gt;  $ Flags                               : chr "Valid"</span></span>
@@ -452,7 +477,7 @@ single image:</p>
 <span><span class="co">#&gt;  $ Exif SubIFD:Exposure Program        : chr "Program normal"</span></span>
 <span><span class="co">#&gt;  $ Exif IFD0:Make                      : chr "Apple"</span></span>
 <span><span class="co">#&gt;  $ GPS:GPS Altitude Ref                : chr "Sea level"</span></span>
-<span><span class="co">#&gt;  $ X-TIKA:parse_time_millis            : chr "57"</span></span>
+<span><span class="co">#&gt;  $ X-TIKA:parse_time_millis            : chr "52"</span></span>
 <span><span class="co">#&gt;  $ Exif SubIFD:Aperture Value          : chr "f/2.2"</span></span>
 <span><span class="co">#&gt;  $ Exif SubIFD:Date/Time Digitized     : chr "2014:07:01 09:49:22"</span></span>
 <span><span class="co">#&gt;  $ tiff:ImageWidth                     : chr "600"</span></span>
@@ -489,14 +514,11 @@ single image:</p>
 <span><span class="co">#&gt;  $ Exif SubIFD:Scene Capture Type      : chr "Standard"</span></span>
 <span><span class="co">#&gt;  $ geo:lat                             : chr "34.072006"</span></span>
 <span><span class="co">#&gt;  $ Data Precision                      : chr "8 bits"</span></span>
-<span><span class="co">#&gt;  $ tika_batch_fs:relative_path         : chr "private/var/folders/sj/8p00p7fn3k756bm37lmc40z40000gn/T/Rtmpqclcsk/temp_libpath6ed56e525ffc/rtika/extdata/calculator.jpg"</span></span>
+<span><span class="co">#&gt;  $ tika_batch_fs:relative_path         : chr "private/tmp/RtmpGSQSxK/temp_libpath1b2e729aa8e4/rtika/extdata/calculator.jpg"</span></span>
 <span><span class="co">#&gt;  $ tiff:ImageLength                    : chr "800"</span></span>
 <span><span class="co">#&gt;  $ Exif SubIFD:Lens Specification      : chr "4.12mm f/2.2"</span></span>
 <span><span class="co">#&gt;  $ geo:timestamp                       : chr "2014-07-01T16:49:21Z"</span></span>
 <span><span class="co">#&gt;  $ Exif IFD0:Model                     : chr "iPhone 5s"</span></span>
-<span><span class="co">#&gt;  $ dcterms:created                     : chr "2014-07-01T09:49:22"</span></span>
-<span><span class="co">#&gt;  $ dcterms:modified                    : chr "2014-07-01T09:49:22"</span></span>
-<span><span class="co">#&gt;  $ exif:Flash                          : chr "false"</span></span>
 <span><span class="co">#&gt;   [list output truncated]</span></span></code></pre></div>
 <p>In addition, each specific format can have its own specialized
 metadata fields. For example, photos sometimes store latitude and
@@ -531,7 +553,7 @@ images, and required files.</p>
 <span><span class="va">metadata</span> <span class="op">&lt;-</span></span>
 <span>    <span class="va">batch</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span> </span>
 <span>    <span class="fu"><a href="../reference/tika_json.html">tika_json</a></span><span class="op">(</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu">jsonlite</span><span class="fu">::</span><span class="va"><a href="https://jeroen.r-universe.dev/jsonlite/reference/fromJSON.html" class="external-link">fromJSON</a></span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu">jsonlite</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/jsonlite/man/fromJSON.html" class="external-link">fromJSON</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># The structure is very long. See it on your own with: str(metadata)</span></span></code></pre></div>
 <p>Here are some of the main metadata fields of the recursive

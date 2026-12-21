@@ -17,7 +17,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">rtika</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">3.2.3</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">3.4.0</span>
       </span>
     </div>
 
@@ -58,7 +58,18 @@
     </div>
 
     <div class="section level2">
-<h2 class="page-header" data-toc-text="3.2.3" id="rtika-323-2025-10-10">rtika 3.2.3 (2025-10-10)<a class="anchor" aria-label="anchor" href="#rtika-323-2025-10-10"></a></h2>
+<h2 class="page-header" data-toc-text="3.4.0" id="rtika-340">rtika 3.4.0<a class="anchor" aria-label="anchor" href="#rtika-340"></a></h2>
+<ul><li>Run <code><a href="../reference/install_tika.html">rtika::install_tika()</a></code> to switch to the tested release of <a href="https://tika.apache.org/3.4.0/index.html" class="external-link">Apache Tika 3.4.0</a>, which restricts file access by external tools and enforces limits on nested documents in recursive JSON output. Tika App still requires Java 11 or newer.</li>
+<li>The installer requires HTTPS and a SHA-512 checksum. It verifies the download before replacing an existing JAR. An empty checksum is now an error.</li>
+<li>Older and custom JARs remain usable. A version mismatch produces a startup warning. Run <code><a href="../reference/tika_check.html">tika_check()</a></code> for an explicit integrity check.</li>
+<li>Reusing <code>output_dir</code> now returns the current batch’s results and numbers new files when names collide. A failed Java process reports an error.</li>
+<li>
+<code>max_file_size</code> now applies to downloads and batch inputs. Batch paths containing line breaks are rejected. Cleanup only removes temporary files created by the current call.</li>
+<li>
+<code><a href="../reference/tika_fetch.html">tika_fetch()</a></code> restricts transfers to HTTP, HTTPS and FTP, prevents HTTPS downgrades and stops retrying after a successful download.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="page-header" data-toc-text="3.2.3" id="rtika-323-2025-10-10">rtika 3.2.3 (2025-10-10)<small>2025-10-12</small><a class="anchor" aria-label="anchor" href="#rtika-323-2025-10-10"></a></h2>
 <div class="sourceCode" id="cb1"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="sc">*</span> Updated the bundled Apache Tika configuration to use the <span class="dv">3</span>.<span class="fl">2.3</span> release. Details are at https<span class="sc">:</span><span class="er">//</span>tika.apache.org<span class="sc">/</span><span class="dv">3</span>.<span class="fl">2.3</span><span class="sc">/</span>index.html .</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="sc">*</span> Refreshed the default SHA512 checksum that <span class="st">`</span><span class="at">install_tika()</span><span class="st">`</span> uses to validate the download.</span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="sc">*</span> Raised the minimum supported Java runtime to <span class="dv">11</span> to match Apache Tika requirements.</span></code></pre></div>

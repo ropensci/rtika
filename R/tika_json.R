@@ -13,16 +13,18 @@
 #' @return A character vector in the same order and with the same length as \code{input}, of unparsed \code{json}. Unprocessed files are \code{as.character(NA)}.
 #' @examples
 #' \donttest{
-#' batch <- c(
-#'  system.file("extdata", "jsonlite.pdf", package = "rtika"),
-#'  system.file("extdata", "curl.pdf", package = "rtika"),
-#'  system.file("extdata", "table.docx", package = "rtika"),
-#'  system.file("extdata", "xml2.pdf", package = "rtika"),
-#'  system.file("extdata", "R-FAQ.html", package = "rtika"),
-#'  system.file("extdata", "calculator.jpg", package = "rtika"),
-#'  system.file("extdata", "tika.apache.org.zip", package = "rtika")
-#' )
-#' json <- tika_json(batch)
+#' if (!is.na(tika_jar())) {
+#'   batch <- c(
+#'    system.file("extdata", "jsonlite.pdf", package = "rtika"),
+#'    system.file("extdata", "curl.pdf", package = "rtika"),
+#'    system.file("extdata", "table.docx", package = "rtika"),
+#'    system.file("extdata", "xml2.pdf", package = "rtika"),
+#'    system.file("extdata", "R-FAQ.html", package = "rtika"),
+#'    system.file("extdata", "calculator.jpg", package = "rtika"),
+#'    system.file("extdata", "tika.apache.org.zip", package = "rtika")
+#'   )
+#'   json <- tika_json(batch)
+#' }
 #' }
 #' @export
 tika_json <- function(input, ...) {

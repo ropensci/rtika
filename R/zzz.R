@@ -1,7 +1,4 @@
 .onAttach <- function(libname, pkgname) {
-  # IMPORTANT: this is the version check, the version tested to currently work.
-  tika_jar_tested_version <- "3.2.3"
-
   # Check if Java is there -------------------
   
   if (.Platform$OS.type == "windows") {
@@ -68,66 +65,39 @@ Type ?tika for Java installation tips (Java 11 or later is required).")
     }
   }
 
-  # Check if Tika .jar is installed   -------------------
-  tika_installed <- tika_jar()
+  check_tika_version()
+}
 
-  if (is.na(tika_installed)) {
-      packageStartupMessage("To finish installing 'rtika', type:
+# Inspect metadata without launching Java or hashing the full JAR. Older
+# distributions may only have the version recorded by install_tika().
+tika_jar_version <- function(jar) {
+  con <- unz(jar, "META-INF/MANIFEST.MF", open = "r")
+  on.exit(close(con))
+  lines <- readLines(con, n = 100L, warn = FALSE)
+  version <- grep("^Implementation-Version:", lines, value = TRUE)[1L]
+  trimws(sub("^Implementation-Version:", "", version))
+}
 
-rtika::install_tika()
-")
-  } else {
-    # Check if Tika .jar version from .txt file  -------------------
-      
-    tika_version <- tryCatch(
-      as.character(readLines(
-        file.path(
-          R_user_dir("rtika", which = "data"),
-          "tika-app-version.txt"
-        )
-      )),
-      error = function(x) {
-        return(as.character(NA))
-      }
-    )
+check_tika_version <- function() {
+  jar <- tika_jar()
+  if (is.na(jar)) {
+    packageStartupMessage("To finish installing rtika, run rtika::install_tika().")
+    return(invisible(NULL))
+  }
 
-    if (is.na(tika_version)) {
-        packageStartupMessage("Could not determine the Apache Tika version installed.
-Try reinstalling with:
-
-rtika::install_tika()
-")
-    } else {
-        # semantic variable comparison
-        .semver_compare <- function(a, b) {
-             pa = strsplit(a, '.', fixed = TRUE)[[1]]
-             pb = strsplit(b,'.', fixed = TRUE)[[1]]
-            for (i in 1:3) {
-                
-                na = as.numeric(pa[i])
-                 nb = as.numeric(pb[i])
-                 if (is.na(na) && is.na(nb))  { return(0)}
-                if (!is.na(na) && is.na(nb)) { return(1) }
-                if (is.na(na) && !is.na(nb)) { return(-1)}
-               
-                if (na > nb) { return(1) }
-                if (nb > na) { return(-1)}
-            }
-            return(0);
-        }
-        
-        
-      if (.semver_compare(tika_version,tika_jar_tested_version) > 0) {
-          packageStartupMessage("The installed Apache Tika version is higher than the version tested with 'rtika'.")
-      }
-
-      if (.semver_compare(tika_version,tika_jar_tested_version) < 0) {
-          packageStartupMessage("The installed Apache Tika .jar is outdated. To update, type:
-
-rtika::install_tika()
-")
-      }
-    }
+  version <- tryCatch(suppressWarnings(tika_jar_version(jar)),
+                      error = function(e) NA_character_)
+  if (is.na(version) || !nzchar(version)) {
+    marker <- file.path(dirname(jar), "tika-app-version.txt")
+    version <- tryCatch(suppressWarnings(readLines(marker, n = 1L, warn = FALSE))[1L],
+                        error = function(e) NA_character_)
+  }
+  if (is.na(version) || !nzchar(version)) {
+    packageStartupMessage("Could not determine the installed Apache Tika version.")
+  } else if (version != .tika_version) {
+    warning("Installed Apache Tika ", version, " differs from the version ",
+            "tested with rtika (", .tika_version, "). You can keep using it ",
+            "or run rtika::install_tika() to switch.", call. = FALSE)
   }
 }
 

@@ -18,22 +18,24 @@
 #' \code{c("jsonRecursive","text")} or \code{c("J","t")} get plain text and
 #' \code{json} metadata. See the 'Output Details' section.
 #' @param output_dir Optional directory path to save the converted files in.
-#' Tika may overwrite files so an empty directory is best. See the 'Output
-#' Details' section before using.
+#' Existing files are preserved. New results with the same name receive
+#' a numbered suffix before the output extension.
 #' @param return Logical if an R object should be returned. Defaults to
 #' TRUE. If set to FALSE, and output_dir (above) must be specified.
 #' @param java Optional command to invoke Java. For example, it can be the full
 #' path to a particular Java version. See the Configuration section below.
-#' @param jar Optional alternative path to a \code{tika-app-X.XX.jar}. Useful
-#' if this package becomes out of date.
+#' @param jar Optional path to a trusted Tika App JAR. Defaults to the
+#' installed JAR, including older versions. Use \code{tika_check()} to
+#' verify a checksum explicitly.
 #' @param threads Integer of the number of file consumer threads Tika uses.
 #' Defaults to 2.
 #' @param max_restarts Integer of the maximum number of times the watchdog
 #' process will restart the child process. The default is no limit.
 #' @param timeout Integer of the number of milliseconds allowed to a parse
 #' before the process is killed and restarted. Defaults to 300000. 
-#' @param max_file_size Integer of the maximum bytes allowed.
-#' Do not process files larger than this. The default is unlimited.
+#' @param max_file_size Maximum input file size in bytes, unlimited by default.
+#' Larger files return \code{NA}. This limit applies to the original file,
+#' not its expanded contents or the size of the output.
 #' @param config Path to the XML config file. Defaults to \code{system.file("extdata", "ocr.xml", package = "rtika")}'. There is also a \code{no-ocr.xml} file available.
 #' @param args Optional character vector of additional arguments passed to Tika,
 #' that may not yet be implemented in this R interface, in the pattern of
@@ -54,33 +56,35 @@
 #' See the Output Details section below.
 #' @examples
 #' \donttest{
-#' #extract text
-#' batch <- c(
-#'   system.file("extdata", "jsonlite.pdf", package = "rtika"),
-#'   system.file("extdata", "curl.pdf", package = "rtika"),
-#'   system.file("extdata", "table.docx", package = "rtika"),
-#'   system.file("extdata", "xml2.pdf", package = "rtika"),
-#'   system.file("extdata", "R-FAQ.html", package = "rtika"),
-#'   system.file("extdata", "calculator.jpg", package = "rtika"),
-#'   system.file("extdata", "tika.apache.org.zip", package = "rtika")
-#' )
-#' text = tika(batch)
-#' cat(substr(text[1],45,450))
+#' if (!is.na(tika_jar())) {
+#'   #extract text
+#'   batch <- c(
+#'     system.file("extdata", "jsonlite.pdf", package = "rtika"),
+#'     system.file("extdata", "curl.pdf", package = "rtika"),
+#'     system.file("extdata", "table.docx", package = "rtika"),
+#'     system.file("extdata", "xml2.pdf", package = "rtika"),
+#'     system.file("extdata", "R-FAQ.html", package = "rtika"),
+#'     system.file("extdata", "calculator.jpg", package = "rtika"),
+#'     system.file("extdata", "tika.apache.org.zip", package = "rtika")
+#'   )
+#'   text = tika(batch)
+#'   cat(substr(text[1],45,450))
 #'
-#' #more complex metadata
-#' if(requireNamespace('jsonlite')){
+#'   #more complex metadata
+#'   if(requireNamespace('jsonlite')){
 #'
-#'   json = tika(batch,c('J','t'))
-#'   # 'J' is shortcut for jsonRecursive
-#'   # 't' for text
-#'   metadata = lapply(json, jsonlite::fromJSON )
+#'     json = tika(batch,c('J','t'))
+#'     # 'J' is shortcut for jsonRecursive
+#'     # 't' for text
+#'     metadata = lapply(json, jsonlite::fromJSON )
 #'
-#'   #embedded resources
-#'   lapply(metadata, function(x){ as.character(x$'Content-Type') })
+#'     #embedded resources
+#'     lapply(metadata, function(x){ as.character(x$'Content-Type') })
 #'
-#'   lapply(metadata, function(x){ as.character(x$'Creation-Date') })
+#'     lapply(metadata, function(x){ as.character(x$'Creation-Date') })
 #'
-#'   lapply(metadata, function(x){  as.character(x$'X-TIKA:embedded_resource_path') })
+#'     lapply(metadata, function(x){  as.character(x$'X-TIKA:embedded_resource_path') })
+#'   }
 #' }
 #' }
 #' @section Output Details:
@@ -110,10 +114,10 @@
 #' \code{json} with \code{jsonlite::fromJSON}.
 #'
 #'  If \code{output_dir} is specified, then the converted files will also be
-#'  saved to this directory. It's best to use an empty directory because Tika
-#'  may overwrite existing files. Tika seems to add an extra file extension to
-#'  each file to reduce the chance, but it's still best to use an empty
-#'  directory. The file locations within the \code{output_dir} maintain the same
+#'  saved to this directory. Each call reads its own results. If
+#'  \code{report.pdf.txt} already exists, the new file is saved as
+#'  \code{report.pdf.1.txt}, then \code{report.pdf.2.txt}, and so on.
+#'  The file locations within the \code{output_dir} maintain the same
 #'  general path structure as the input files. Downloaded files have a path
 #'  similar to the `tempdir()` that R uses. The original paths are now relative
 #'  to \code{output_dir}.  Files are appended with \code{.txt} for the default
@@ -125,6 +129,11 @@
 #'  If this function will be run on very large batches repeatedly, these
 #'  temporary files can be cleaned up every time by adding
 #'  \code{cleanup=TRUE}.
+#' @section Security:
+#' Use \code{install_tika()} to update the parser. Only use trusted paths,
+#' URLs, Java executables, configuration files and command arguments.
+#' For untrusted documents, use an isolated account or container with limited
+#' file and network access and limits on memory, disk space and runtime.
 #' @section Background:
 #' Tika is a foundational library for several Apache projects such as the Apache
 #' Solr search engine. It has been in development since at least 2007. The most
@@ -167,9 +176,9 @@ tika <- function(input,
     
   # To update tika version, update 
     # (1) DESCRIPTION of the Version
-    # (2) R/zzz.R file variable: "tika_jar_tested_version"
-    # (3) R/install_tika "version" and sha512 "digest" of tika-app at https://tika.apache.org/download.html
-    # (4) NEWS.md to the verision
+    # (2) R/install_tika.R: update .tika_version and .tika_sha512
+    #     from https://tika.apache.org/download.html
+    # (3) NEWS.md for the new version
 
   # When updating the package, run these functions in order:
     # install.packages(c("devtools","knitr","rmarkdown","pkgdown","covr","testthat"))
@@ -194,6 +203,10 @@ tika <- function(input,
 
   # Parameter sanity check --------------------------------------------
 
+  if (missing(jar) && is.na(jar)) {
+    stop("No Tika JAR found. Run rtika::install_tika() or supply jar.")
+  }
+  check_file_limit(max_file_size)
   stopifnot(
     class(input) == "character",
     length(input) > 0,
@@ -216,8 +229,6 @@ tika <- function(input,
     length(max_restarts) <= 1,
     class(timeout) %in% c("integer", "numeric"),
     length(timeout) <= 1,
-    class(max_file_size) %in% c("integer", "numeric"),
-    length(max_file_size) <= 1,
     class(config) == 'character',
     class(args) == "character",
     class(quiet) == "logical",
@@ -260,26 +271,29 @@ tika <- function(input,
   output_flag <- as.character(stats::na.omit(output_flag))
 
 
-  # output_dir parameter stores tika's processed files.
-  # If it doesn't exist, create one in the temp directory
-  if (output_dir == "") {
-    # The filenames are guaranteed not to be currently in use.
-    output_dir <- tempfile("rtika_dir")
-    dir.create(output_dir)
+  # Tika skips paths that already exist. Always give it an empty directory
+  # and publish the new files only after reading this batch's results.
+  parent <- tempdir()
+  if (nzchar(output_dir)) {
     output_dir <- normalizePath(output_dir, mustWork = TRUE, winslash = "/")
-  } else {
-    # if an output directory is provided, check it exists.
-    output_dir <- normalizePath(output_dir, mustWork = TRUE, winslash = "/")
-    # Must be very careful writing to any directory outside of temp directory
-    # Idea here it to check its not the root directory
+    if (!dir.exists(output_dir)) stop("output_dir must be a directory.")
     if (output_dir == normalizePath("/", winslash = "/")) {
       stop("Output directory should not be the same as the system root.")
     }
+    parent <- output_dir
   }
+  batch_dir <- tempfile("rtika_dir", tmpdir = parent)
+  if (!dir.create(batch_dir, mode = "0700")) {
+    stop("Could not create the temporary output directory.")
+  }
+  if (cleanup || nzchar(output_dir)) {
+    on.exit(unlink(batch_dir, recursive = TRUE, expand = FALSE), add = TRUE)
+  }
+  batch_dir <- normalizePath(batch_dir, mustWork = TRUE, winslash = "/")
 
   # input parameter may contain URLs. Download if needed
   toDownload <- grep(
-    "^(http[s]?:/|ftp:/|file:/)",
+    "^(https?|ftp)://",
     input,
     ignore.case = TRUE
   )
@@ -287,7 +301,10 @@ tika <- function(input,
 
     # input parameter adds downloaded file paths (if not downloaded, rtika_download produces NAs)
     urls <- input[toDownload]
-    tempfiles <- tika_fetch(urls)
+    tempfiles <- tika_fetch(urls, max_file_size = max_file_size)
+    if (cleanup) {
+      on.exit(unlink(tempfiles[!is.na(tempfiles)], expand = FALSE), add = TRUE)
+    }
     input[toDownload] <- tempfiles
   }
 
@@ -296,12 +313,26 @@ tika <- function(input,
   file_exists <- !is.na(input) & file.exists(input) & !dir.exists(input)
   if (!any(file_exists)) {
     warning("No files could be found.")
-    return(out)
+    if (return) return(out)
+    return(invisible(NULL))
+  }
+  # Skip oversized files before writing the batch list or reading old output.
+  if (length(max_file_size)) {
+    sizes <- file.size(input)
+    file_exists <- file_exists & !is.na(sizes) & sizes <= max_file_size
+    if (!any(file_exists)) {
+      if (return) return(out)
+      return(invisible(NULL))
+    }
   }
 
   # inputFiles and fileList will contain files for Tika to process  --------------------------
 
-  inputFiles <- normalizePath(input[file_exists], winslash = "/")
+  inputFiles <- normalizePath(input[file_exists], winslash = "/", mustWork = TRUE)
+  # Tika's batch file list has one path per line and no escaping.
+  if (any(grepl("[\r\n]", inputFiles))) {
+    stop("Tika batch paths cannot contain line breaks.")
+  }
   # Tika expects files to be relative to root
   # NB: These paths will be READ, NOT written to!
   # Original way to get root path:
@@ -312,19 +343,10 @@ tika <- function(input,
   # remove proceeding drive letter on Windows, proceeding forward slash on *nix and OS X.
   inputFiles <- sub(root, "", inputFiles, fixed = TRUE)
 
-  # fileList is a delimited version if inputFiles that will be passed to Tika.
-  # File paths containing both commas and quote characters appear to work.
   fileList <- normalizePath(tempfile("rtika_file"), mustWork = FALSE, winslash = "/")
+  if (cleanup) on.exit(unlink(fileList, expand = FALSE), add = TRUE)
+  writeLines(enc2utf8(inputFiles), fileList, useBytes = TRUE)
 
-
-    utils::write.table(
-      inputFiles,
-      fileList, row.names = FALSE,
-      col.names = FALSE,
-      sep = ",",
-      quote = FALSE
-    )
-    
   # After the file is created, make sure it exists
   if (!file.exists(fileList)) {
     stop('Could not write to the tempfile for "fileList": ', fileList)
@@ -349,8 +371,8 @@ tika <- function(input,
     timeoutThresholdMillis <- c("-timeoutThresholdMillis", as.character(as.integer(timeout)))
   }
 
-  if (length(maxFileSizeBytes) > 0) {
-    maxFileSizeBytes <- c("-maxFileSizeBytes", as.character(as.integer(max_file_size)))
+  if (length(max_file_size) > 0) {
+    maxFileSizeBytes <- c("-maxFileSizeBytes", sprintf("%.0f", max_file_size))
   }
   
   if (length(config) > 0 && nchar(config[1]) > 0) {
@@ -358,102 +380,73 @@ tika <- function(input,
   }
   
   
-    java_args <- c(
-      "-Djava.awt.headless=true",
-      "-jar", jar,
-      numConsumers,
-      maxRestarts,
-      timeoutThresholdMillis,
-      maxFileSizeBytes,
-      configTika,
-      args, output_flag, "-i", root,
-      "-o", output_dir,
-      "-fileList", fileList
-    )
+  java_args <- c(
+    "-Djava.awt.headless=true",
+    "-jar", jar,
+    numConsumers,
+    maxRestarts,
+    timeoutThresholdMillis,
+    maxFileSizeBytes,
+    configTika,
+    args, output_flag, "-i", root,
+    "-o", batch_dir,
+    "-fileList", fileList
+  )
 
-  sys::exec_wait(
+  status <- sys::exec_wait(
     cmd = java[1], args = java_args, std_out = !quiet,
     std_err = !quiet, std_in = FALSE
   )
-
-  # retrieve results  --------------------------------------------------------
-  if (return) {
-    output_file_affix <- character()
-    output_file_affix <- ifelse(any(output %in% c("text", "t", "-t")),
-      ".txt",
-      output_file_affix
-    )
-    output_file_affix <- ifelse(any(output %in% c("xml", "x", "-x")),
-      ".xml",
-      output_file_affix
-    )
-    output_file_affix <- ifelse(any(output %in% c("html", "h", "-h")),
-      ".html",
-      output_file_affix
-    )
-    output_file_affix <- ifelse(any(output %in% c("jsonRecursive", "J", "-J")),
-      ".json",
-      output_file_affix
-    )
-
-    # Vectorized readChar
-    .rtika_readFile <- function(path) {
-      bytes <- file.size(path)
-      ifelse(!is.na(bytes), mapply(
-        readChar,
-        con = path,
-        nchars = bytes,
-        useBytes = TRUE
-      ),
-      as.character(NA)
-      )
-    }
-
-    # Clean & check with normalizePath, with warnings if not processed.
-    output_files <- normalizePath(
-      file.path(
-        output_dir,
-        paste0(
-          inputFiles,
-          output_file_affix
-        )
-      ),
-      winslash = "/"
-    )
-
-    out[file_exists] <- .rtika_readFile(output_files)
-
-
-    # From studying the source code, the Tika batch processor defaults to UTF-8
-    # every batch config xml file uses a FSOutputStreamFactory set to UTF-8
-
-    # cleanup temp files  -----------------------------------------------------
-    if (cleanup) {
-      trash_file <- file.path(normalizePath(tempdir()), list.files(
-        tempdir(),
-        pattern = "^rtika_file"
-      ))
-      if (length(trash_file) > 0) {
-        tmp <- file.remove(trash_file)
-      }
-
-      trash_dir <- file.path(normalizePath(tempdir()), list.files(
-        tempdir(),
-        pattern = "^rtika_dir"
-      ))
-      if (length(trash_dir) > 0) {
-        # if(.Platform$OS.type=='windows'){
-        # On windows, deleting dir does not seem to work unless force=TRUE.
-        # but do not want to force this.
-        #   tmp=  unlink( trash_dir, recursive =TRUE, force=TRUE)
-        # } else {
-        tmp <- unlink(trash_dir, recursive = TRUE)
-        # }
-      }
-    }
-    return(out)
-  } else {
-    # if return==FALSE
-    invisible(NULL)
+  if (status != 0L) {
+    stop("Tika exited with status ", status, ". Run with quiet = FALSE for details.")
   }
+
+  if (return) {
+    # Recursive JSON takes precedence over its text or HTML content option.
+    extensions <- c("-J" = ".json", "-h" = ".html", "-x" = ".xml", "-t" = ".txt")
+    ext <- extensions[which(names(extensions) %in% output_flag)[1L]]
+    paths <- file.path(batch_dir, paste0(inputFiles, ext))
+    out[file_exists] <- vapply(paths, function(path) {
+      bytes <- file.size(path)
+      if (is.na(bytes)) return(NA_character_)
+      if (!bytes) return("")
+      readChar(path, nchars = bytes, useBytes = TRUE)
+    }, character(1), USE.NAMES = FALSE)
+  }
+
+  if (nzchar(output_dir)) save_tika_outputs(batch_dir, output_dir)
+  if (return) out else invisible(NULL)
+}
+
+save_tika_outputs <- function(batch_dir, output_dir) {
+  files <- list.files(batch_dir, recursive = TRUE, all.files = TRUE, no.. = TRUE)
+  if (!length(files)) return(invisible(NULL))
+
+  paths <- file.path(output_dir, files)
+  dirs <- unique(dirname(paths))
+  for (dir in dirs[!dir.exists(dirs)]) {
+    if (!dir.create(dir, recursive = TRUE, showWarnings = FALSE) && !dir.exists(dir)) {
+      stop("Could not create the output directory: ", dir)
+    }
+  }
+
+  # Keep the same relative paths whenever possible, including for disk-only
+  # batches. Number collisions before the extension so file filters still work.
+  for (i in seq_along(files)) {
+    dest <- paths[i]
+    if (file.exists(dest)) {
+      ext <- regmatches(dest, regexpr("[.][^./]+$", dest))
+      if (!length(ext)) ext <- ""
+      stem <- substr(dest, 1L, nchar(dest) - nchar(ext))
+      n <- 1L
+      while (file.exists(dest)) {
+        dest <- paste0(stem, ".", n, ext)
+        n <- n + 1L
+      }
+    }
+    if (!file.rename(file.path(batch_dir, files[i]), dest)) {
+      stop("Could not save Tika output to ", dest)
+    }
+  }
+  invisible(NULL)
 }

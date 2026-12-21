@@ -19,7 +19,7 @@ The latest jar files and checksums are at https://tika.apache.org/download.html.
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">rtika</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">3.2.3</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">3.4.0</span>
       </span>
     </div>
 
@@ -67,7 +67,7 @@ The latest <code>jar</code> files and checksums are at https://tika.apache.org/d
     </div>
 
     <div id="ref-usage">
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">tika_check</span><span class="op">(</span><span class="va">digest</span>, jar <span class="op">=</span> <span class="fu"><a href="tika_jar.html">tika_jar</a></span><span class="op">(</span><span class="op">)</span>, algo <span class="op">=</span> <span class="st">"sha512"</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">tika_check</span><span class="op">(</span>digest <span class="op">=</span> <span class="va">.tika_sha512</span>, jar <span class="op">=</span> <span class="fu"><a href="tika_jar.html">tika_jar</a></span><span class="op">(</span><span class="op">)</span>, algo <span class="op">=</span> <span class="st">"sha512"</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div id="arguments">
@@ -75,7 +75,8 @@ The latest <code>jar</code> files and checksums are at https://tika.apache.org/d
 
 
 <dl><dt id="arg-digest">digest<a class="anchor" aria-label="anchor" href="#arg-digest"></a></dt>
-<dd><p>Character vector of length one with the target checksum.</p></dd>
+<dd><p>Target checksum. Defaults to Apache's SHA-512 for the
+supported Tika JAR.</p></dd>
 
 
 <dt id="arg-jar">jar<a class="anchor" aria-label="anchor" href="#arg-jar"></a></dt>
@@ -89,6 +90,12 @@ The latest <code>jar</code> files and checksums are at https://tika.apache.org/d
     <div id="value">
     <h2>Value</h2>
     <p>logical if the <code>jar</code> checksum matches <code>digest</code>.</p>
+    </div>
+    <div id="details">
+    <h2>Details</h2>
+    <p>Parsing does not repeat this check. For older or custom builds, supply
+the expected checksum for that build. A different release normally
+returns <code>FALSE</code> when compared with the default checksum.</p>
     </div>
 
   </div>

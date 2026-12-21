@@ -36,8 +36,8 @@ gets \code{XHTML} text and \code{json} metadata.
 \code{json} metadata. See the 'Output Details' section.}
 
 \item{output_dir}{Optional directory path to save the converted files in.
-Tika may overwrite files so an empty directory is best. See the 'Output
-Details' section before using.}
+Existing files are preserved. New results with the same name receive
+a numbered suffix before the output extension.}
 
 \item{return}{Logical if an R object should be returned. Defaults to
 TRUE. If set to FALSE, and output_dir (above) must be specified.}
@@ -45,8 +45,9 @@ TRUE. If set to FALSE, and output_dir (above) must be specified.}
 \item{java}{Optional command to invoke Java. For example, it can be the full
 path to a particular Java version. See the Configuration section below.}
 
-\item{jar}{Optional alternative path to a \code{tika-app-X.XX.jar}. Useful
-if this package becomes out of date.}
+\item{jar}{Optional path to a trusted Tika App JAR. Defaults to the
+installed JAR, including older versions. Use \code{tika_check()} to
+verify a checksum explicitly.}
 
 \item{threads}{Integer of the number of file consumer threads Tika uses.
 Defaults to 2.}
@@ -57,8 +58,9 @@ process will restart the child process. The default is no limit.}
 \item{timeout}{Integer of the number of milliseconds allowed to a parse
 before the process is killed and restarted. Defaults to 300000.}
 
-\item{max_file_size}{Integer of the maximum bytes allowed.
-Do not process files larger than this. The default is unlimited.}
+\item{max_file_size}{Maximum input file size in bytes, unlimited by default.
+Larger files return \code{NA}. This limit applies to the original file,
+not its expanded contents or the size of the output.}
 
 \item{config}{Path to the XML config file. Defaults to \code{system.file("extdata", "ocr.xml", package = "rtika")}'. There is also a \code{no-ocr.xml} file available.}
 
@@ -121,10 +123,10 @@ text like this: \code{output=c("jsonRecursive","text")} or
 \code{json} with \code{jsonlite::fromJSON}.
 
  If \code{output_dir} is specified, then the converted files will also be
- saved to this directory. It's best to use an empty directory because Tika
- may overwrite existing files. Tika seems to add an extra file extension to
- each file to reduce the chance, but it's still best to use an empty
- directory. The file locations within the \code{output_dir} maintain the same
+ saved to this directory. Each call reads its own results. If
+ \code{report.pdf.txt} already exists, the new file is saved as
+ \code{report.pdf.1.txt}, then \code{report.pdf.2.txt}, and so on.
+ The file locations within the \code{output_dir} maintain the same
  general path structure as the input files. Downloaded files have a path
  similar to the `tempdir()` that R uses. The original paths are now relative
  to \code{output_dir}.  Files are appended with \code{.txt} for the default
@@ -136,6 +138,14 @@ text like this: \code{output=c("jsonRecursive","text")} or
  If this function will be run on very large batches repeatedly, these
  temporary files can be cleaned up every time by adding
  \code{cleanup=TRUE}.
+}
+
+\section{Security}{
+
+Use \code{install_tika()} to update the parser. Only use trusted paths,
+URLs, Java executables, configuration files and command arguments.
+For untrusted documents, use an isolated account or container with limited
+file and network access and limits on memory, disk space and runtime.
 }
 
 \section{Background}{
@@ -164,33 +174,35 @@ function.
 
 \examples{
 \donttest{
-#extract text
-batch <- c(
-  system.file("extdata", "jsonlite.pdf", package = "rtika"),
-  system.file("extdata", "curl.pdf", package = "rtika"),
-  system.file("extdata", "table.docx", package = "rtika"),
-  system.file("extdata", "xml2.pdf", package = "rtika"),
-  system.file("extdata", "R-FAQ.html", package = "rtika"),
-  system.file("extdata", "calculator.jpg", package = "rtika"),
-  system.file("extdata", "tika.apache.org.zip", package = "rtika")
-)
-text = tika(batch)
-cat(substr(text[1],45,450))
+if (!is.na(tika_jar())) {
+  #extract text
+  batch <- c(
+    system.file("extdata", "jsonlite.pdf", package = "rtika"),
+    system.file("extdata", "curl.pdf", package = "rtika"),
+    system.file("extdata", "table.docx", package = "rtika"),
+    system.file("extdata", "xml2.pdf", package = "rtika"),
+    system.file("extdata", "R-FAQ.html", package = "rtika"),
+    system.file("extdata", "calculator.jpg", package = "rtika"),
+    system.file("extdata", "tika.apache.org.zip", package = "rtika")
+  )
+  text = tika(batch)
+  cat(substr(text[1],45,450))
 
-#more complex metadata
-if(requireNamespace('jsonlite')){
+  #more complex metadata
+  if(requireNamespace('jsonlite')){
 
-  json = tika(batch,c('J','t'))
-  # 'J' is shortcut for jsonRecursive
-  # 't' for text
-  metadata = lapply(json, jsonlite::fromJSON )
+    json = tika(batch,c('J','t'))
+    # 'J' is shortcut for jsonRecursive
+    # 't' for text
+    metadata = lapply(json, jsonlite::fromJSON )
 
-  #embedded resources
-  lapply(metadata, function(x){ as.character(x$'Content-Type') })
+    #embedded resources
+    lapply(metadata, function(x){ as.character(x$'Content-Type') })
 
-  lapply(metadata, function(x){ as.character(x$'Creation-Date') })
+    lapply(metadata, function(x){ as.character(x$'Creation-Date') })
 
-  lapply(metadata, function(x){  as.character(x$'X-TIKA:embedded_resource_path') })
+    lapply(metadata, function(x){  as.character(x$'X-TIKA:embedded_resource_path') })
+  }
 }
 }
 }
