@@ -33,7 +33,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="index.html">rtika</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">3.2.3</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">3.4.0</span>
       </span>
     </div>
 
@@ -98,9 +98,20 @@
 <span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="st"><a href="https://docs.ropensci.org/rtika/" class="external-link">'rtika'</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># You need to install the Apache Tika .jar once.</span></span>
+<span><span class="co"># Run this to install or update the separate Java application.</span></span>
 <span><span class="fu"><a href="reference/install_tika.html">install_tika</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>Read an <a href="https://docs.ropensci.org/rtika/articles/rtika_introduction.html" class="external-link">introductory article</a> at <a href="https://docs.ropensci.org/rtika/articles/rtika_introduction.html" class="external-link uri">https://docs.ropensci.org/rtika/articles/rtika_introduction.html</a>.</p>
+</div>
+<div class="section level2">
+<h2 id="choosing-a-tika-version">Choosing a Tika version<a class="anchor" aria-label="anchor" href="#choosing-a-tika-version"></a>
+</h2>
+<p>rtika is tested with <a href="https://tika.apache.org/3.4.0/index.html" class="external-link">Apache Tika 3.4.0</a>. Updating the R package leaves your installed JAR in place. If the versions differ, rtika warns when you load it and continues to use your installation. To use a different JAR for one call, pass its path to <code>tika_text(path, jar = "path/to/tika-app.jar")</code>.</p>
+<p><code><a href="reference/install_tika.html">rtika::install_tika()</a></code> verifies the SHA-512 before installing the download. To check again, run <code><a href="reference/tika_check.html">rtika::tika_check()</a></code>. For another release or a custom build, pass its trusted checksum and path to <code>tika_check(digest, jar)</code>.</p>
+</div>
+<div class="section level2">
+<h2 id="security">Security<a class="anchor" aria-label="anchor" href="#security"></a>
+</h2>
+<p>Keep Java and Tika up to date when processing untrusted documents. Use an isolated environment with limited file and network access, memory, disk space and runtime. <code>max_file_size</code> limits input bytes. Even small archives can expand into large files. See <a href="https://tika.apache.org/security-model.html" class="external-link">Apache’s security guidance</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="key-features">Key Features<a class="anchor" aria-label="anchor" href="#key-features"></a>
